@@ -1,29 +1,51 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useSEO } from '@/lib/use-seo';
 import { getTierById } from '@/lib/tiers';
-import { Link } from 'react-router-dom';
+import { api } from '@/lib/api';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   User, Mail, Building2, Globe, Lock, Bell, Shield,
-  CreditCard, Crown, ArrowRight, Save, Trash2
+  CreditCard, Crown, ArrowRight, Save, Trash2, Loader2, AlertCircle
 } from 'lucide-react';
 
 export default function Settings() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, refreshUser, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   useSEO('Account Settings', 'Manage your GeoConvert account. Update profile, change password, manage subscription and billing.');
 
-  const [name, setName] = useState(user?.name || '');
+  const [name, setName] = useState(user?.full_name || '');
   const [company, setCompany] = useState(user?.company || '');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState('profile');
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/login');
+    }
+  }, [user, authLoading, navigate]);
 
   if (!user) return null;
   const tier = getTierById(user.tier);
 
-  const handleSave = () => {
-    updateUser({ name, company });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  const handleSave = async () => {
+    setSaving(true);
+    setError('');
+    setSaved(false);
+
+    try {
+      await api.updateUserProfile(name, company);
+      await refreshUser(); // Refresh the user data in context
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sections = [
@@ -63,12 +85,24 @@ export default function Settings() {
             {activeSection === 'profile' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Profile Information</h2>
+                {error && (
+                  <div className="mb-4 p-3 rounded-lg text-sm text-danger border border-danger/30 bg-danger/10 flex items-center gap-2">
+                    <AlertCircle size={16} /> {error}
+                  </div>
+                )}
                 <div className="space-y-5 max-w-lg">
                   <div>
                     <label htmlFor="settings-name" className="block text-sm font-medium text-surface-300 mb-1.5">Full Name</label>
                     <div className="relative">
                       <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-500" />
-                      <input id="settings-name" type="text" value={name} onChange={e => setName(e.target.value)} className="input-field pl-10" />
+                      <input
+                        id="settings-name"
+                        type="text"
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                        disabled={saving}
+                        className="input-field pl-10"
+                      />
                     </div>
                   </div>
                   <div>
@@ -83,12 +117,20 @@ export default function Settings() {
                     <label htmlFor="settings-company" className="block text-sm font-medium text-surface-300 mb-1.5">Company (optional)</label>
                     <div className="relative">
                       <Building2 size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-500" />
-                      <input id="settings-company" type="text" value={company} onChange={e => setCompany(e.target.value)} placeholder="Your company name" className="input-field pl-10" />
+                      <input
+                        id="settings-company"
+                        type="text"
+                        value={company}
+                        onChange={e => setCompany(e.target.value)}
+                        disabled={saving}
+                        placeholder="Your company name"
+                        className="input-field pl-10"
+                      />
                     </div>
                   </div>
                   <div className="flex items-center gap-3 pt-2">
-                    <button onClick={handleSave} className="btn-primary" id="settings-save-profile">
-                      <Save size={16} /> Save Changes
+                    <button onClick={handleSave} disabled={saving} className="btn-primary" id="settings-save-profile">
+                      {saving ? <><Loader2 size={16} className="animate-spin" /> Saving...</> : <><Save size={16} /> Save Changes</>}
                     </button>
                     {saved && <span className="text-sm text-success">Profile updated!</span>}
                   </div>
@@ -142,7 +184,7 @@ export default function Settings() {
                     <div>
                       <p className="text-lg font-bold text-white">{tier?.name} Plan</p>
                       <p className="text-sm text-surface-400">
-                        {tier?.monthlyPrice === 0 ? 'Free forever' : `€${tier?.monthlyPrice}/month`} • {user.rowLimit ? `${user.rowLimit.toLocaleString()} rows/month` : 'Unlimited rows'}
+                        {tier?.monthlyPrice === 0 ? 'Free forever' : `₹${tier?.monthlyPrice}/month`}
                       </p>
                     </div>
                   </div>

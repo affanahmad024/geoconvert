@@ -1,63 +1,88 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import { api, type User as ApiUser } from './api';
 
 export interface User {
-  id: string;
+  id: number;
   email: string;
-  name: string;
-  company?: string;
+  full_name: string | null;
+  company: string | null;
   tier: 'free' | 'basic' | 'pro' | 'premium';
-  rowsUsed: number;
-  rowLimit: number;
-  conversions: number;
-  resetDate: string;
-  createdAt: string;
+  is_email_verified: boolean;
+  created_at: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, company?: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const MOCK_USER: User = {
-  id: '1',
-  email: 'sarah.jones@planners.co.uk',
-  name: 'Sarah Jones',
-  company: 'Urban Planners Ltd',
-  tier: 'basic',
-  rowsUsed: 423,
-  rowLimit: 1000,
-  conversions: 12,
-  resetDate: '2026-03-01',
-  createdAt: '2025-11-10',
-};
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = useCallback(async (_email: string, _password: string) => {
-    await new Promise(r => setTimeout(r, 800));
-    setUser(MOCK_USER);
+  // Check for existing token and fetch user on mount
+  useEffect(() => {
+    const token = localStorage.getItem('access_token');
+    if (token) {
+      api.getCurrentUser()
+        .then(setUser)
+        .catch(() => {
+          localStorage.removeItem('access_token');
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
   }, []);
 
-  const register = useCallback(async (name: string, email: string, _password: string) => {
-    await new Promise(r => setTimeout(r, 800));
-    setUser({ ...MOCK_USER, name, email, tier: 'free', rowsUsed: 0, rowLimit: 100 });
+  const login = useCallback(async (email: string, password: string) => {
+    await api.login(email, password);
+    const userData = await api.getCurrentUser();
+    setUser(userData);
   }, []);
 
-  const logout = useCallback(() => setUser(null), []);
+  const register = useCallback(async (name: string, email: string, password: string, company?: string) => {
+    await api.register(email, password, name, company);
+    // Don't auto-login after registration - user needs to verify email
+  }, []);
+
+  const logout = useCallback(() => {
+    api.logout();
+    setUser(null);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const userData = await api.getCurrentUser();
+      setUser(userData);
+    } catch (error) {
+      console.error('Failed to refresh user:', error);
+    }
+  }, []);
 
   const updateUser = useCallback((updates: Partial<User>) => {
     setUser(prev => prev ? { ...prev, ...updates } : null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{
+      user,
+      isAuthenticated: !!user,
+      loading,
+      login,
+      register,
+      logout,
+      refreshUser,
+      updateUser
+    }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/lib/auth-context';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -7,6 +8,8 @@ import Pricing from '@/pages/Pricing';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
+import VerifyEmail from '@/pages/VerifyEmail';
+import AuthCallback from '@/pages/AuthCallback';
 import Convert from '@/pages/Convert';
 import Dashboard from '@/pages/Dashboard';
 import Settings from '@/pages/Settings';
@@ -21,7 +24,7 @@ function ScrollToTop() {
 
 function AppLayout() {
   const { pathname } = useLocation();
-  const hideFooter = ['/login', '/register', '/forgot-password'].includes(pathname);
+  const hideFooter = ['/login', '/register', '/forgot-password', '/verify-email', '/auth/callback'].includes(pathname);
 
   return (
     <>
@@ -33,6 +36,8 @@ function AppLayout() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/convert" element={<Convert />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/history" element={<Dashboard />} />
@@ -74,6 +79,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <AppLayout />
+        <Toaster position="top-center" toastOptions={{ style: { background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155' } }} />
       </BrowserRouter>
     </AuthProvider>
   );

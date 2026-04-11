@@ -69,9 +69,9 @@ export default function Navbar() {
                 id="user-menu-btn"
               >
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{ background: 'linear-gradient(135deg, #6366f1, #06b6d4)' }}>
-                  {user.name.charAt(0)}
+                  {(user.full_name ?? user.email).charAt(0).toUpperCase()}
                 </div>
-                <span className="text-sm font-medium text-surface-200">{user.name.split(' ')[0]}</span>
+                <span className="text-sm font-medium text-surface-200">{(user.full_name ?? user.email).split(' ')[0]}</span>
                 <ChevronDown size={14} className={`text-surface-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               {userMenuOpen && (
