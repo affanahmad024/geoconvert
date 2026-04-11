@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/lib/auth-context';
+import { api } from '@/lib/api';
 import { useSEO } from '@/lib/use-seo';
-import { Mail, Lock, Eye, EyeOff, Globe2, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Login() {
   const { login } = useAuth();
@@ -13,6 +14,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [resending, setResending] = useState(false);
 
   useSEO('Log In', 'Sign in to your GeoConvert account to access coordinate transformation tools, conversion history, and usage analytics.');
 
@@ -27,13 +30,37 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setShowResend(false);
     try {
       await login(email, password);
       navigate('/dashboard');
     } catch (err: any) {
-      toast.error(err.message || 'Invalid email or password.');
+      const msg: string = err.message || '';
+      if (/not verified|verify your email|email.*verif/i.test(msg)) {
+        setShowResend(true);
+        toast.error('Please verify your email before signing in.');
+      } else {
+        toast.error(msg || 'Invalid email or password.');
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email) {
+      toast.error('Enter your email address first.');
+      return;
+    }
+    setResending(true);
+    try {
+      await api.resendVerification(email);
+      toast.success('Verification email sent! Check your inbox.');
+      setShowResend(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to resend. Try again.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -99,6 +126,27 @@ export default function Login() {
               {loading ? 'Signing in…' : 'Sign In'} <ArrowRight size={16} />
             </button>
           </form>
+
+          {showResend && (
+            <div className="mt-4 p-4 rounded-lg border border-amber-500/30 bg-amber-500/10">
+              <div className="flex items-start gap-3">
+                <AlertCircle size={16} className="text-amber-400 mt-0.5 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-amber-300 font-medium">Email not verified</p>
+                  <p className="text-xs text-surface-400 mt-0.5">Check your inbox for a verification link or request a new one.</p>
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={resending}
+                    className="mt-2 flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 font-medium bg-transparent border-none cursor-pointer p-0 disabled:opacity-50"
+                  >
+                    <RefreshCw size={12} className={resending ? 'animate-spin' : ''} />
+                    {resending ? 'Sending…' : 'Resend verification email'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <p className="text-center text-sm text-surface-500 mt-6">

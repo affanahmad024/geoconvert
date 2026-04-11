@@ -150,8 +150,9 @@ export const api = {
   },
 
   async resendVerification(email: string): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/users/resend-verification?email=${encodeURIComponent(email)}`, {
+    return apiRequest<{ message: string }>('/users/resend-verification', {
       method: 'POST',
+      body: JSON.stringify({ email }),
     });
   },
 

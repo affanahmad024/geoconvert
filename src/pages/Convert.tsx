@@ -7,7 +7,7 @@ import Papa from 'papaparse';
 import { useDropzone } from 'react-dropzone';
 import {
   Upload, FileSpreadsheet, X, ChevronRight, ChevronLeft, Search, ArrowRightLeft,
-  Download, CheckCircle, AlertTriangle, RefreshCw, Table, Map, AlertCircle, Loader2, Mail
+  Download, CheckCircle, AlertTriangle, RefreshCw, Table, Map, AlertCircle, Loader2
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';

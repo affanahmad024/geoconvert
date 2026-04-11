@@ -6,7 +6,7 @@ import { getTierById } from '@/lib/tiers';
 import { api, type JobResult, type UsageStats } from '@/lib/api';
 import {
   ArrowRight, Plus, FileSpreadsheet, Calendar, TrendingUp,
-  Clock, Download, Eye, Zap, Crown, Mail, Loader2
+  Clock, Download, Zap, Crown, Loader2
 } from 'lucide-react';
 
 export default function Dashboard() {

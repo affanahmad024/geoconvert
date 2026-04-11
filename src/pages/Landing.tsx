@@ -137,7 +137,7 @@ export default function Landing() {
             ].map((s, i) => (
               <div key={s.step} className="relative text-center animate-fade-in" style={{ animationDelay: `${i * 150}ms` }}>
                 <div className="text-7xl font-black mb-4" style={{ color: s.color, opacity: 0.1 }}>{s.step}</div>
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 -mt-12" style={{ background: `${s.color}15`, border: `1px solid ${s.color}30` }}>
+                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 -mt-6" style={{ background: `${s.color}15`, border: `1px solid ${s.color}30` }}>
                   <s.icon size={28} style={{ color: s.color }} />
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">{s.title}</h3>
