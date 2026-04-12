@@ -1,30 +1,55 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from '@/lib/auth-context';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import Landing from '@/pages/Landing';
-import Pricing from '@/pages/Pricing';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import VerifyEmail from '@/pages/VerifyEmail';
-import AuthCallback from '@/pages/AuthCallback';
-import Convert from '@/pages/Convert';
-import Dashboard from '@/pages/Dashboard';
-import Settings from '@/pages/Settings';
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
+import { Toaster } from "react-hot-toast";
+import { AuthProvider } from "@/lib/auth-context";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import Landing from "@/pages/Landing";
+import Pricing from "@/pages/Pricing";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import VerifyEmail from "@/pages/VerifyEmail";
+import AuthCallback from "@/pages/AuthCallback";
+import Convert from "@/pages/Convert";
+import Dashboard from "@/pages/Dashboard";
+import Settings from "@/pages/Settings";
+import Docs from "@/pages/Docs";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  // Scroll to top on route change - pathname is used as dependency
-  if (pathname) window.scrollTo(0, 0);
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const element = document.querySelector(hash);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+
   return null;
 }
 
-
 function AppLayout() {
   const { pathname } = useLocation();
-  const hideFooter = ['/login', '/register', '/forgot-password', '/verify-email', '/auth/callback'].includes(pathname);
+  const hideFooter = [
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/verify-email",
+    "/auth/callback",
+  ].includes(pathname);
 
   return (
     <>
@@ -42,20 +67,65 @@ function AppLayout() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/history" element={<Dashboard />} />
         <Route path="/settings" element={<Settings />} />
-        {/* Placeholder routes */}
-        <Route path="/docs" element={<PlaceholderPage title="Documentation" desc="Comprehensive guides and tutorials for using GeoConvert." />} />
-        <Route path="/docs/*" element={<PlaceholderPage title="Documentation" desc="Comprehensive guides and tutorials for using GeoConvert." />} />
-        <Route path="/api-docs" element={<PlaceholderPage title="API Documentation" desc="REST API reference for Pro and Premium users." />} />
-        <Route path="/blog" element={<PlaceholderPage title="Blog" desc="Latest news, tutorials, and industry insights." />} />
-        <Route path="/about" element={<PlaceholderPage title="About" desc="Learn more about GeoConvert and our mission." />} />
-        <Route path="/contact" element={<PlaceholderPage title="Contact Us" desc="Get in touch with our team." />} />
-        <Route path="/privacy" element={<PlaceholderPage title="Privacy Policy" desc="How we handle and protect your data." />} />
-        <Route path="/terms" element={<PlaceholderPage title="Terms of Service" desc="Terms and conditions for using GeoConvert." />} />
-        <Route path="/cookies" element={<PlaceholderPage title="Cookie Policy" desc="Our cookie usage policy." />} />
-        <Route path="/gdpr" element={<PlaceholderPage title="GDPR Compliance" desc="Our commitment to data protection." />} />
-        <Route path="/status" element={<PlaceholderPage title="System Status" desc="Real-time platform status and uptime." />} />
-        <Route path="/careers" element={<PlaceholderPage title="Careers" desc="Join the GeoConvert team." />} />
-        <Route path="*" element={<PlaceholderPage title="404 — Page Not Found" desc="The page you're looking for doesn't exist." />} />
+        <Route path="/docs" element={<Docs />} />
+        <Route
+          path="/blog"
+          element={
+            <PlaceholderPage
+              title="Blog"
+              desc="Latest news, tutorials, and industry insights."
+            />
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <PlaceholderPage
+              title="About"
+              desc="Learn more about GeoConvert and our mission."
+            />
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <PlaceholderPage
+              title="Contact Us"
+              desc="Get in touch with our team."
+            />
+          }
+        />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route
+          path="/cookies"
+          element={<Navigate to="/privacy#cookies" replace />}
+        />
+        <Route path="/gdpr" element={<Navigate to="/docs#gdpr" replace />} />
+        <Route
+          path="/status"
+          element={
+            <PlaceholderPage
+              title="System Status"
+              desc="Real-time platform status and uptime."
+            />
+          }
+        />
+        <Route
+          path="/careers"
+          element={
+            <PlaceholderPage title="Careers" desc="Join the GeoConvert team." />
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <PlaceholderPage
+              title="404 — Page Not Found"
+              desc="The page you're looking for doesn't exist."
+            />
+          }
+        />
       </Routes>
       {!hideFooter && <Footer />}
     </>
@@ -79,7 +149,16 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <AppLayout />
-        <Toaster position="top-center" toastOptions={{ style: { background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155' } }} />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              background: "#1e293b",
+              color: "#f1f5f9",
+              border: "1px solid #334155",
+            },
+          }}
+        />
       </BrowserRouter>
     </AuthProvider>
   );
