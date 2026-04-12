@@ -39,6 +39,11 @@ export default function Settings() {
   }, [user]);
   const [activeSection, setActiveSection] = useState('profile');
 
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [changingPw, setChangingPw] = useState(false);
+
   const [paymentHistory, setPaymentHistory] = useState<PaymentRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -79,9 +84,36 @@ export default function Settings() {
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'privacy', label: 'Privacy & Data', icon: Shield },
+    // { id: 'notifications', label: 'Notifications', icon: Bell },
+    // { id: 'privacy', label: 'Privacy & Data', icon: Shield },
   ];
+
+  const handleChangePassword = async () => {
+    if (!currentPw || !newPw || !confirmPw) {
+      toast.error('Please fill in all password fields.');
+      return;
+    }
+    if (newPw.length < 8) {
+      toast.error('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      toast.error('New passwords do not match.');
+      return;
+    }
+    setChangingPw(true);
+    try {
+      await api.changePassword(currentPw, newPw);
+      toast.success('Password updated successfully!');
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update password.');
+    } finally {
+      setChangingPw(false);
+    }
+  };
 
   const formatAmount = (paise: number) =>
     `₹${(paise / 100).toLocaleString('en-IN')}`;
@@ -190,21 +222,54 @@ export default function Settings() {
             {/* Security */}
             {activeSection === 'security' && (
               <div className="glass-card p-6">
-                <h2 className="text-lg font-semibold text-white mb-6">Security</h2>
+                <h2 className="text-lg font-semibold text-white mb-6">Change Password</h2>
                 <div className="space-y-5 max-w-lg">
                   <div>
                     <label htmlFor="settings-current-pw" className="block text-sm font-medium text-surface-300 mb-1.5">Current Password</label>
-                    <input id="settings-current-pw" type="password" placeholder="••••••••" className="input-field" />
+                    <input
+                      id="settings-current-pw"
+                      type="password"
+                      placeholder="••••••••"
+                      value={currentPw}
+                      onChange={e => setCurrentPw(e.target.value)}
+                      disabled={changingPw}
+                      className="input-field"
+                    />
                   </div>
                   <div>
                     <label htmlFor="settings-new-pw" className="block text-sm font-medium text-surface-300 mb-1.5">New Password</label>
-                    <input id="settings-new-pw" type="password" placeholder="Min. 8 characters" className="input-field" />
+                    <input
+                      id="settings-new-pw"
+                      type="password"
+                      placeholder="Min. 8 characters"
+                      value={newPw}
+                      onChange={e => setNewPw(e.target.value)}
+                      disabled={changingPw}
+                      className="input-field"
+                    />
                   </div>
                   <div>
                     <label htmlFor="settings-confirm-pw" className="block text-sm font-medium text-surface-300 mb-1.5">Confirm New Password</label>
-                    <input id="settings-confirm-pw" type="password" placeholder="••••••••" className="input-field" />
+                    <input
+                      id="settings-confirm-pw"
+                      type="password"
+                      placeholder="••••••••"
+                      value={confirmPw}
+                      onChange={e => setConfirmPw(e.target.value)}
+                      disabled={changingPw}
+                      className="input-field"
+                    />
                   </div>
-                  <button className="btn-primary" id="settings-change-pw"><Lock size={16} /> Update Password</button>
+                  <button
+                    onClick={handleChangePassword}
+                    disabled={changingPw}
+                    className="btn-primary"
+                    id="settings-change-pw"
+                  >
+                    {changingPw
+                      ? <><Loader2 size={16} className="animate-spin" /> Updating…</>
+                      : <><Lock size={16} /> Update Password</>}
+                  </button>
                 </div>
 
                 <hr className="border-surface-700 my-8" />
@@ -291,7 +356,7 @@ export default function Settings() {
             )}
 
             {/* Notifications */}
-            {activeSection === 'notifications' && (
+            {/* {activeSection === 'notifications' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Notification Preferences</h2>
                 <div className="space-y-4 max-w-lg">
@@ -312,10 +377,10 @@ export default function Settings() {
                   <button className="btn-primary mt-4" id="settings-save-notif"><Save size={16} /> Save Preferences</button>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* Privacy */}
-            {activeSection === 'privacy' && (
+            {/* {activeSection === 'privacy' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Privacy & Data</h2>
                 <div className="space-y-6 max-w-lg">
@@ -333,7 +398,7 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
-            )}
+            )} */}
 
           </div>
         </div>

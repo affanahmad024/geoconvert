@@ -68,7 +68,7 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({ detail: 'Request failed' }));
-    throw new Error(errorData.detail || `Error: ${res.status}`);
+    throw new Error(errorData.detail || errorData.msg || `Error: ${res.status}`);
   }
 
   return await res.json();
@@ -292,6 +292,13 @@ export const api = {
 
   async getPaymentHistory(): Promise<any[]> {
     return apiRequest('/payment/history');
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ message: string }> {
+    return apiRequest('/users/me/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    });
   },
 
   logout() {
