@@ -132,13 +132,12 @@ export const api = {
   },
 
   async updateUserProfile(fullName?: string, company?: string): Promise<User> {
-    const body: any = {};
-    if (fullName !== undefined) body.full_name = fullName;
-    if (company !== undefined) body.company = company;
+    const params = new URLSearchParams();
+    if (fullName !== undefined) params.set('full_name', fullName);
+    if (company !== undefined) params.set('company', company);
 
-    return apiRequest<User>('/users/me', {
+    return apiRequest<User>(`/users/me?${params.toString()}`, {
       method: 'PATCH',
-      body: JSON.stringify(body),
     });
   },
 

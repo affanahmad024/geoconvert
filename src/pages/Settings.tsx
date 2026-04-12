@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useAuth } from '@/lib/auth-context';
 import { useSEO } from '@/lib/use-seo';
 import { getTierById } from '@/lib/tiers';
@@ -6,20 +7,40 @@ import { api } from '@/lib/api';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User, Mail, Building2, Globe, Lock, Bell, Shield,
-  CreditCard, Crown, ArrowRight, Save, Trash2, Loader2, AlertCircle
+  CreditCard, Crown, ArrowRight, Save, Trash2, Loader2,
 } from 'lucide-react';
 
+interface PaymentRecord {
+  id: number;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  amount: number; // in paise
+  currency: string;
+  tier: string;
+  status: string;
+  created_at: string;
+}
+
 export default function Settings() {
-  const { user, updateUser, refreshUser, loading: authLoading } = useAuth();
+  const { user, refreshUser, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   useSEO('Account Settings', 'Manage your GeoConvert account. Update profile, change password, manage subscription and billing.');
 
   const [name, setName] = useState(user?.full_name || '');
   const [company, setCompany] = useState(user?.company || '');
-  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+
+  // Sync form values once user data finishes loading
+  useEffect(() => {
+    if (user) {
+      setName(user.full_name || '');
+      setCompany(user.company || '');
+    }
+  }, [user]);
   const [activeSection, setActiveSection] = useState('profile');
+
+  const [paymentHistory, setPaymentHistory] = useState<PaymentRecord[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -28,21 +49,27 @@ export default function Settings() {
     }
   }, [user, authLoading, navigate]);
 
+  // Fetch payment history when subscription tab is opened
+  useEffect(() => {
+    if (activeSection !== 'subscription') return;
+    setHistoryLoading(true);
+    api.getPaymentHistory()
+      .then(setPaymentHistory)
+      .catch(() => setPaymentHistory([]))
+      .finally(() => setHistoryLoading(false));
+  }, [activeSection]);
+
   if (!user) return null;
   const tier = getTierById(user.tier);
 
   const handleSave = async () => {
     setSaving(true);
-    setError('');
-    setSaved(false);
-
     try {
       await api.updateUserProfile(name, company);
-      await refreshUser(); // Refresh the user data in context
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      await refreshUser();
+      toast.success('Profile updated!');
     } catch (err: any) {
-      setError(err.message || 'Failed to update profile');
+      toast.error(err.message || 'Failed to update profile');
     } finally {
       setSaving(false);
     }
@@ -55,6 +82,21 @@ export default function Settings() {
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'privacy', label: 'Privacy & Data', icon: Shield },
   ];
+
+  const formatAmount = (paise: number) =>
+    `₹${(paise / 100).toLocaleString('en-IN')}`;
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const formatTier = (t: string) =>
+    t.charAt(0).toUpperCase() + t.slice(1) + ' Plan';
+
+  const statusColor = (s: string) => {
+    if (s === 'COMPLETED') return 'text-success';
+    if (s === 'FAILED' || s === 'REFUNDED') return 'text-danger';
+    return 'text-surface-400';
+  };
 
   return (
     <main className="pt-20 pb-12 min-h-screen">
@@ -82,14 +124,11 @@ export default function Settings() {
 
           {/* Content */}
           <div className="space-y-6 animate-fade-in">
+
+            {/* Profile */}
             {activeSection === 'profile' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Profile Information</h2>
-                {error && (
-                  <div className="mb-4 p-3 rounded-lg text-sm text-danger border border-danger/30 bg-danger/10 flex items-center gap-2">
-                    <AlertCircle size={16} /> {error}
-                  </div>
-                )}
                 <div className="space-y-5 max-w-lg">
                   <div>
                     <label htmlFor="settings-name" className="block text-sm font-medium text-surface-300 mb-1.5">Full Name</label>
@@ -102,6 +141,7 @@ export default function Settings() {
                         onChange={e => setName(e.target.value)}
                         disabled={saving}
                         className="input-field pl-10"
+                        style={{ paddingLeft: '2.5rem' }}
                       />
                     </div>
                   </div>
@@ -109,7 +149,14 @@ export default function Settings() {
                     <label htmlFor="settings-email" className="block text-sm font-medium text-surface-300 mb-1.5">Email Address</label>
                     <div className="relative">
                       <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-500" />
-                      <input id="settings-email" type="email" value={user.email} disabled className="input-field pl-10 opacity-60 cursor-not-allowed" />
+                      <input
+                        id="settings-email"
+                        type="email"
+                        value={user.email}
+                        disabled
+                        className="input-field pl-10 opacity-60 cursor-not-allowed"
+                        style={{ paddingLeft: '2.5rem' }}
+                      />
                     </div>
                     <p className="text-xs text-surface-500 mt-1">Contact support to change your email</p>
                   </div>
@@ -125,19 +172,22 @@ export default function Settings() {
                         disabled={saving}
                         placeholder="Your company name"
                         className="input-field pl-10"
+                        style={{ paddingLeft: '2.5rem' }}
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 pt-2">
+                  <div className="pt-2">
                     <button onClick={handleSave} disabled={saving} className="btn-primary" id="settings-save-profile">
-                      {saving ? <><Loader2 size={16} className="animate-spin" /> Saving...</> : <><Save size={16} /> Save Changes</>}
+                      {saving
+                        ? <><Loader2 size={16} className="animate-spin" /> Saving…</>
+                        : <><Save size={16} /> Save Changes</>}
                     </button>
-                    {saved && <span className="text-sm text-success">Profile updated!</span>}
                   </div>
                 </div>
               </div>
             )}
 
+            {/* Security */}
             {activeSection === 'security' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Security</h2>
@@ -165,7 +215,7 @@ export default function Settings() {
                     <Globe size={18} className="text-success" />
                     <div>
                       <p className="text-sm font-medium text-white">Current Session</p>
-                      <p className="text-xs text-surface-500">Windows · Chrome · Last active now</p>
+                      <p className="text-xs text-surface-500">Last active now</p>
                     </div>
                   </div>
                   <span className="badge badge-success">Active</span>
@@ -173,10 +223,13 @@ export default function Settings() {
               </div>
             )}
 
+            {/* Subscription */}
             {activeSection === 'subscription' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Subscription</h2>
-                <div className="p-5 rounded-xl border border-primary-500/20 bg-primary-500/5 flex items-center justify-between mb-6">
+
+                {/* Current plan */}
+                <div className="p-5 rounded-xl border border-primary-500/20 bg-primary-500/5 flex items-center justify-between mb-8">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary-500/20">
                       <Crown size={24} className="text-primary-400" />
@@ -184,7 +237,9 @@ export default function Settings() {
                     <div>
                       <p className="text-lg font-bold text-white">{tier?.name} Plan</p>
                       <p className="text-sm text-surface-400">
-                        {tier?.monthlyPrice === 0 ? 'Free forever' : `₹${tier?.monthlyPrice}/month`}
+                        {tier?.monthlyPrice === 0
+                          ? 'Free — no payment needed'
+                          : `₹${tier?.monthlyPrice.toLocaleString('en-IN')} · paid manually each month`}
                       </p>
                     </div>
                   </div>
@@ -195,34 +250,47 @@ export default function Settings() {
                   )}
                 </div>
 
-                <h3 className="text-sm font-semibold text-surface-300 mb-4">Billing History</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-surface-700">
-                        <th className="text-left py-3 px-3 text-surface-400 font-medium">Date</th>
-                        <th className="text-left py-3 px-3 text-surface-400 font-medium">Description</th>
-                        <th className="text-right py-3 px-3 text-surface-400 font-medium">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[
-                        { date: '2026-02-01', desc: 'Basic Plan - Monthly', amount: '€20.00' },
-                        { date: '2026-01-01', desc: 'Basic Plan - Monthly', amount: '€20.00' },
-                        { date: '2025-12-01', desc: 'Basic Plan - Monthly', amount: '€20.00' },
-                      ].map((b, i) => (
-                        <tr key={i} className="border-b border-surface-800/50">
-                          <td className="py-3 px-3 text-surface-400">{b.date}</td>
-                          <td className="py-3 px-3 text-surface-200">{b.desc}</td>
-                          <td className="py-3 px-3 text-right text-white font-medium">{b.amount}</td>
+                {/* Payment history */}
+                <h3 className="text-sm font-semibold text-surface-300 mb-4">Payment History</h3>
+
+                {historyLoading ? (
+                  <div className="flex items-center gap-2 text-surface-500 text-sm py-6">
+                    <Loader2 size={16} className="animate-spin" /> Loading history…
+                  </div>
+                ) : paymentHistory.length === 0 ? (
+                  <p className="text-surface-500 text-sm py-6 text-center">No payments yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-surface-700">
+                          <th className="text-left py-3 px-3 text-surface-400 font-medium">Date</th>
+                          <th className="text-left py-3 px-3 text-surface-400 font-medium">Plan</th>
+                          <th className="text-left py-3 px-3 text-surface-400 font-medium">Status</th>
+                          <th className="text-right py-3 px-3 text-surface-400 font-medium">Amount</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {paymentHistory.map(p => (
+                          <tr key={p.id} className="border-b border-surface-800/50 hover:bg-surface-800/20 transition-colors">
+                            <td className="py-3 px-3 text-surface-400">{formatDate(p.created_at)}</td>
+                            <td className="py-3 px-3 text-surface-200">{formatTier(p.tier)}</td>
+                            <td className={`py-3 px-3 font-medium ${statusColor(p.status)}`}>
+                              {p.status.charAt(0) + p.status.slice(1).toLowerCase()}
+                            </td>
+                            <td className="py-3 px-3 text-right text-white font-medium">
+                              {formatAmount(p.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
+            {/* Notifications */}
             {activeSection === 'notifications' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Notification Preferences</h2>
@@ -246,6 +314,7 @@ export default function Settings() {
               </div>
             )}
 
+            {/* Privacy */}
             {activeSection === 'privacy' && (
               <div className="glass-card p-6">
                 <h2 className="text-lg font-semibold text-white mb-6">Privacy & Data</h2>
@@ -258,11 +327,14 @@ export default function Settings() {
                   <div className="p-4 rounded-xl bg-danger/5 border border-danger/20">
                     <h3 className="text-sm font-semibold text-danger mb-1">Delete Account</h3>
                     <p className="text-xs text-surface-500 mb-3">Permanently delete your account and all associated data. This cannot be undone.</p>
-                    <button className="btn-secondary text-sm border-danger/40 text-danger hover:bg-danger/10" id="settings-delete-account"><Trash2 size={14} /> Delete Account</button>
+                    <button className="btn-secondary text-sm border-danger/40 text-danger hover:bg-danger/10" id="settings-delete-account">
+                      <Trash2 size={14} /> Delete Account
+                    </button>
                   </div>
                 </div>
               </div>
             )}
+
           </div>
         </div>
       </div>
